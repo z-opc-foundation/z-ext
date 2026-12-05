@@ -62,18 +62,10 @@ public class ScriptBackedExtImpl {
      * {@code setActiveImpl} 的配置无法跨重启保持。内容寻址才是对的。
      */
     static String nameDigestOf(String scriptCode) {
-        try {
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] d = md.digest(scriptCode.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder(16);
-            for (int i = 0; i < 8; i++) {
-                sb.append(String.format("%02x", d[i]));
-            }
-            return sb.toString();
-        } catch (java.security.NoSuchAlgorithmException e) {
-            // SHA-256 在任何 JRE 上都存在；真缺了就不猜, 让它显式失败
-            throw new IllegalStateException("SHA-256 not available", e);
-        }
+        // 收编到 z-util：SHA-256 / UTF-8 / 小写 hex 取前 16 个字符（= 原实现的前 8 字节）；
+        // null 行为保持原样（NPE），故显式 requireNonNull。
+        java.util.Objects.requireNonNull(scriptCode, "scriptCode");
+        return com.zifang.util.core.encrypt.ShaUtils.sha256(scriptCode).substring(0, 16);
     }
 
     public interface ScriptExecutor {
