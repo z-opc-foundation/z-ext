@@ -25,9 +25,10 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .addPathPatterns("/**")
                 .excludePathPatterns(
                         "/api/auth/login",
-                        "/doc.html",
-                        "/webjars/**",
-                        "/v3/api-docs/**",
+                        "/api/meta/openapi.json",
+                        "/api/meta/openapi-ui/**",
+                        "/api/meta/causes",
+                        "/api/meta/methods",
                         "/",
                         "/index.html",
                         "/assets/**",
