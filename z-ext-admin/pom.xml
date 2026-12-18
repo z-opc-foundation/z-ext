@@ -36,31 +36,6 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Knife4j API文档。自带 springdoc-openapi-starter-common 2.0.4 会与 parent DM
-             下发的 webmvc-ui 2.6.0 混版（旧版的 AutoConfiguration.imports 指向 2.6.0 里
-             已不存在的 SpringDocUIConfiguration ⇒ 启动即炸），排除之，让 common 统一走
-             webmvc-ui 传递的 2.6.0。 -->
-        <!-- knife4j 4.1.0 直依赖的 springdoc-openapi-starter-common 2.0.4 与 parent DM
-             下发的 webmvc-ui 2.6.0 混版（2.0.4 缺 SpringDocUIConfiguration，而 2.6.0 的
-             AutoConfiguration.imports 引用它 ⇒ 启动即炸）。直接条目按坐标钉 2.6.0
-             （nearest-wins 压过 knife4j 的传递 2.0.4）；webflux 系 2.0.4 整族排掉。 -->
-        <dependency>
-            <groupId>org.springdoc</groupId>
-            <artifactId>springdoc-openapi-starter-common</artifactId>
-            <version>${springdoc.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.github.xiaoymin</groupId>
-            <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
-            <version>4.1.0</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springdoc</groupId>
-                    <artifactId>springdoc-openapi-starter-webflux-ui</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
