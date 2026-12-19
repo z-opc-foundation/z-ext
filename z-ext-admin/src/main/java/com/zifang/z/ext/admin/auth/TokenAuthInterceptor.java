@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.servlet.HandlerInterceptor;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * Bearer 令牌校验：控制台侧 {@code /api/ext/instances/**} 与本地控制面都在保护范围。
@@ -68,6 +69,6 @@ public class TokenAuthInterceptor implements HandlerInterceptor {
     }
 
     private static String nullToEmpty(String value) {
-        return value == null ? "" : value;
+        return StringUtil.nullToEmpty(value);
     }
 }

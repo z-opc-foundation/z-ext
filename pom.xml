@@ -198,6 +198,11 @@
                  io.github.yuku123 那条；留着这格就是给 repo1 上永远 404 的坐标做登记。 -->
             <dependency>
                 <groupId>io.github.yuku123</groupId>
+                <artifactId>z-util-core</artifactId>
+                <version>1.2.15</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.yuku123</groupId>
                 <artifactId>z-meta-api</artifactId>
                 <version>${z-meta.version}</version>
             </dependency>
