@@ -21,6 +21,7 @@ import org.springframework.web.client.RestClient;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.zifang.util.core.lang.ExceptionUtil;
 
 /**
  * 业务实例代理：把控制台上的操作转发到目标实例的嵌入式控制面（{@code /api/ext/**}）。
@@ -196,16 +197,8 @@ public class ExtInstanceController {
             }
             return ok(inner);
         } catch (Exception e) {
-            return fail(502, "实例 " + instance + " 转发失败：" + rootMessage(e));
+            return fail(502, "实例 " + instance + " 转发失败：" + ExceptionUtil.rootMessage(e));
         }
-    }
-
-    private static String rootMessage(Throwable e) {
-        Throwable t = e;
-        while (t.getCause() != null && t.getCause() != t) {
-            t = t.getCause();
-        }
-        return t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
     }
 
     private static Map<String, Object> ok(Object data) {
