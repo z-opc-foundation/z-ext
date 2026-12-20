@@ -1,5 +1,6 @@
 package com.zifang.z.ext.spring.admin;
 
+import com.zifang.util.core.lang.MapUtil;
 import com.zifang.z.ext.annotation.ExtImplType;
 import com.zifang.z.ext.annotation.ExtType;
 import com.zifang.z.ext.core.admin.ExtAdminProvider;
@@ -79,20 +80,20 @@ public class ExtAdminController {
     @PostMapping("/points")
     @BizApi(summary = "registerPoint", description = "", tags = { "z-ext" })
     public Map<String, Object> registerPoint(@RequestBody @BizParam(name = "body", type = BizField.FieldType.JSON, description = "", position = BizParam.Position.BODY) Map<String, Object> body) {
-        String point = str(body, "point");
+        String point = MapUtil.parseStringValue(body, "point");
         if (point == null || point.isBlank()) {
             return fail(400, "point 不能为空");
         }
         ExtPointDefinition definition = new ExtPointDefinition();
         definition.setPoint(point);
         try {
-            definition.setInterfaceClass(classOf(str(body, "interfaceClass")));
+            definition.setInterfaceClass(classOf(MapUtil.parseStringValue(body, "interfaceClass")));
         } catch (ClassNotFoundException e) {
-            return fail(400, "接口类不存在: " + str(body, "interfaceClass"));
+            return fail(400, "接口类不存在: " + MapUtil.parseStringValue(body, "interfaceClass"));
         }
-        definition.setType(typeOf(str(body, "type")));
-        definition.setDescription(str(body, "description"));
-        definition.setVersion(str(body, "version"));
+        definition.setType(typeOf(MapUtil.parseStringValue(body, "type")));
+        definition.setDescription(MapUtil.parseStringValue(body, "description"));
+        definition.setVersion(MapUtil.parseStringValue(body, "version"));
         ExtRegistry.registerPoint(definition);
         return ok(point);
     }
@@ -106,13 +107,13 @@ public class ExtAdminController {
             return fail(404, "扩展点不存在: " + point);
         }
         if (body.containsKey("description")) {
-            definition.setDescription(str(body, "description"));
+            definition.setDescription(MapUtil.parseStringValue(body, "description"));
         }
         if (body.containsKey("version")) {
-            definition.setVersion(str(body, "version"));
+            definition.setVersion(MapUtil.parseStringValue(body, "version"));
         }
         if (body.containsKey("type")) {
-            definition.setType(typeOf(str(body, "type")));
+            definition.setType(typeOf(MapUtil.parseStringValue(body, "type")));
         }
         return ok(point);
     }
@@ -132,7 +133,7 @@ public class ExtAdminController {
     @BizApi(summary = "activate", description = "", tags = { "z-ext" })
     public Map<String, Object> activate(@PathVariable @BizParam(name = "point", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String point,
                                         @RequestBody @BizParam(name = "body", type = BizField.FieldType.JSON, description = "", position = BizParam.Position.BODY) Map<String, Object> body) {
-        String implName = str(body, "implName");
+        String implName = MapUtil.parseStringValue(body, "implName");
         if (implName == null) {
             return fail(400, "implName 不能为空");
         }
@@ -156,8 +157,8 @@ public class ExtAdminController {
     @PostMapping("/implementations")
     @BizApi(summary = "registerImplementation", description = "", tags = { "z-ext" })
     public Map<String, Object> registerImplementation(@RequestBody @BizParam(name = "body", type = BizField.FieldType.JSON, description = "", position = BizParam.Position.BODY) Map<String, Object> body) {
-        String point = str(body, "point");
-        String name = str(body, "name");
+        String point = MapUtil.parseStringValue(body, "point");
+        String name = MapUtil.parseStringValue(body, "name");
         if (point == null || point.isBlank() || name == null || name.isBlank()) {
             return fail(400, "point / name 不能为空");
         }
@@ -165,17 +166,17 @@ public class ExtAdminController {
         definition.setPoint(point);
         definition.setName(name);
         try {
-            definition.setImplClass(classOf(str(body, "implClass")));
+            definition.setImplClass(classOf(MapUtil.parseStringValue(body, "implClass")));
         } catch (ClassNotFoundException e) {
-            return fail(400, "实现类不存在: " + str(body, "implClass"));
+            return fail(400, "实现类不存在: " + MapUtil.parseStringValue(body, "implClass"));
         }
-        definition.setType(implTypeOf(str(body, "type")));
-        definition.setDescription(str(body, "description"));
-        definition.setCondition(str(body, "condition"));
+        definition.setType(implTypeOf(MapUtil.parseStringValue(body, "type")));
+        definition.setDescription(MapUtil.parseStringValue(body, "description"));
+        definition.setCondition(MapUtil.parseStringValue(body, "condition"));
         definition.setOrder(intOf(body, "order"));
         definition.setWeight(intOf(body, "weight"));
         definition.setEnabled(boolOf(body, "enabled", true));
-        definition.setRpcAddress(str(body, "rpcAddress"));
+        definition.setRpcAddress(MapUtil.parseStringValue(body, "rpcAddress"));
         definition.setRpcPort(intOf(body, "rpcPort"));
         try {
             ExtRegistry.registerImpl(definition);
@@ -189,8 +190,8 @@ public class ExtAdminController {
     @BizApi(summary = "updateImplementation", description = "", tags = { "z-ext" })
     public Map<String, Object> updateImplementation(@PathVariable @BizParam(name = "id", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String id,
                                                     @RequestBody @BizParam(name = "body", type = BizField.FieldType.JSON, description = "", position = BizParam.Position.BODY) Map<String, Object> body) {
-        String point = str(body, "point");
-        String name = str(body, "name");
+        String point = MapUtil.parseStringValue(body, "point");
+        String name = MapUtil.parseStringValue(body, "name");
         if (point == null || name == null) {
             int split = id == null ? -1 : id.lastIndexOf(':');
             if (split < 0) {
@@ -213,13 +214,13 @@ public class ExtAdminController {
             definition.setOrder(intOf(body, "order"));
         }
         if (body.containsKey("condition")) {
-            definition.setCondition(str(body, "condition"));
+            definition.setCondition(MapUtil.parseStringValue(body, "condition"));
         }
         if (body.containsKey("description")) {
-            definition.setDescription(str(body, "description"));
+            definition.setDescription(MapUtil.parseStringValue(body, "description"));
         }
         if (body.containsKey("rpcAddress")) {
-            definition.setRpcAddress(str(body, "rpcAddress"));
+            definition.setRpcAddress(MapUtil.parseStringValue(body, "rpcAddress"));
         }
         if (body.containsKey("rpcPort")) {
             definition.setRpcPort(intOf(body, "rpcPort"));
@@ -276,11 +277,6 @@ public class ExtAdminController {
         } catch (IllegalArgumentException e) {
             return null;
         }
-    }
-
-    private static String str(Map<String, Object> body, String key) {
-        Object value = body.get(key);
-        return value == null ? null : String.valueOf(value);
     }
 
     private static int intOf(Map<String, Object> body, String key) {

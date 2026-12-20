@@ -1,5 +1,6 @@
 package com.zifang.z.ext.spring.admin;
 
+import com.zifang.util.core.lang.MapUtil;
 import com.zifang.z.ext.adapter.ExtAdapter;
 import com.zifang.z.ext.adapter.ExtAdapterRegistrar;
 import com.zifang.z.ext.core.registry.ExtRegistry;
@@ -46,8 +47,8 @@ public class ExtAdapterController {
     @PostMapping("/adapters")
     @BizApi(summary = "适配一个既有 Bean", description = "适配一个既有 Bean。 请求体：{point, bean, name}；bean 是容器里的 Bean 名， name 是适配后的实现名（留空取类名首字母小写）。", tags = { "z-ext" })
     public Map<String, Object> adapt(@RequestBody @BizParam(name = "body", type = BizField.FieldType.JSON, description = "", position = BizParam.Position.BODY) Map<String, Object> body) {
-        String point = str(body, "point");
-        String beanName = str(body, "bean");
+        String point = MapUtil.parseStringValue(body, "point");
+        String beanName = MapUtil.parseStringValue(body, "bean");
         if (point == null || point.isBlank() || beanName == null || beanName.isBlank()) {
             return fail(400, "point / bean 不能为空");
         }
@@ -58,7 +59,7 @@ public class ExtAdapterController {
             return fail(404, "宿主里没有这个 Bean: " + beanName);
         }
         try {
-            boolean registered = ExtAdapterRegistrar.register(point, bean, str(body, "name"));
+            boolean registered = ExtAdapterRegistrar.register(point, bean, MapUtil.parseStringValue(body, "name"));
             return ok(registered ? "adapted" : "already-registered");
         } catch (IllegalArgumentException e) {
             return fail(400, e.getMessage());
@@ -107,11 +108,6 @@ public class ExtAdapterController {
         }
         return ExtRegistry.getImplementations(point).stream()
                 .anyMatch(impl -> implName.equals(impl.getName()));
-    }
-
-    private static String str(Map<String, Object> body, String key) {
-        Object value = body == null ? null : body.get(key);
-        return value == null ? null : String.valueOf(value);
     }
 
     private static Map<String, Object> ok(Object data) {

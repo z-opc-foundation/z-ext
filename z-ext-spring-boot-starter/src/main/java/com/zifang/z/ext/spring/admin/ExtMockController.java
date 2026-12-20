@@ -1,5 +1,6 @@
 package com.zifang.z.ext.spring.admin;
 
+import com.zifang.util.core.lang.MapUtil;
 import com.zifang.z.ext.core.registry.ExtPointDefinition;
 import com.zifang.z.ext.core.registry.ExtRegistry;
 import com.zifang.z.ext.mock.MockExtImplFactory;
@@ -36,8 +37,8 @@ public class ExtMockController {
     @PostMapping("/implementations/mock")
     @BizApi(summary = "注入 mock 实现", description = "注入 mock 实现。 请求体：{point, name, behavior, result, errorMessage, delayMs} —— behavior 取 RETURN / THROW / DENY。", tags = { "z-ext" })
     public Map<String, Object> injectMock(@RequestBody @BizParam(name = "body", type = BizField.FieldType.JSON, description = "", position = BizParam.Position.BODY) Map<String, Object> body) {
-        String point = str(body, "point");
-        String name = str(body, "name");
+        String point = MapUtil.parseStringValue(body, "point");
+        String name = MapUtil.parseStringValue(body, "name");
         if (point == null || point.isBlank() || name == null || name.isBlank()) {
             return fail(400, "point / name 不能为空");
         }
@@ -46,7 +47,7 @@ public class ExtMockController {
             return fail(404, "扩展点不存在: " + point);
         }
         MockSpec spec = new MockSpec(name.trim());
-        String behavior = str(body, "behavior");
+        String behavior = MapUtil.parseStringValue(body, "behavior");
         if (behavior != null && !behavior.isBlank()) {
             try {
                 spec.setBehavior(MockSpec.Behavior.valueOf(behavior.trim().toUpperCase()));
@@ -59,7 +60,7 @@ public class ExtMockController {
         if (body.containsKey("result")) {
             spec.setResult(body.get("result"));
         }
-        String errorMessage = str(body, "errorMessage");
+        String errorMessage = MapUtil.parseStringValue(body, "errorMessage");
         if (errorMessage != null) {
             spec.setErrorMessage(errorMessage);
         }
@@ -73,11 +74,6 @@ public class ExtMockController {
         } catch (IllegalArgumentException e) {
             return fail(400, e.getMessage());
         }
-    }
-
-    private static String str(Map<String, Object> body, String key) {
-        Object value = body == null ? null : body.get(key);
-        return value == null ? null : String.valueOf(value);
     }
 
     private static Map<String, Object> ok(Object data) {
