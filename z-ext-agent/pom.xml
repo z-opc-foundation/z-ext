@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.yuku123</groupId>
+        <artifactId>z-ext</artifactId>
+        <version>1.3.0</version>
+    </parent>
+
+    <artifactId>z-ext-agent</artifactId>
+    <name>z-ext :: agent</name>
+    <description>z-ext attach 工具：把 agent 挂到运行中的 JVM，纯 JDK 本地回环 HTTP 控制通道
+        直接操控目标进程内的 z-ext 注册表（查看/热切换/启停/mock 注入/代理调用）。
+        不捆绑 z-ext 任何类，运行期全部反射目标 JVM 自己的 ExtRegistry。</description>
+
+    <dependencies>
+        <!-- 仅测试用：端到端 fixture 需要在子 JVM 里真实加载 z-ext-core 注册扩展点 -->
+        <dependency>
+            <groupId>io.github.yuku123</groupId>
+            <artifactId>z-ext-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>z-ext-agent</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifestEntries>
+                            <Main-Class>com.zifang.z.ext.agent.ExtAgentClient</Main-Class>
+                            <Premain-Class>com.zifang.z.ext.agent.ExtAgent</Premain-Class>
+                            <Agent-Class>com.zifang.z.ext.agent.ExtAgent</Agent-Class>
+                            <Can-Redefine-Classes>true</Can-Redefine-Classes>
+                            <Can-Retransform-Classes>true</Can-Retransform-Classes>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

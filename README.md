@@ -14,9 +14,9 @@
 |------|-----|
 | **仓库** | `z-ext`（origin `git@github.com:z-opc-foundation/z-ext.git`，分支 `main`） |
 | **Maven 坐标** | `io.github.yuku123:z-ext`（聚合 POM）· `z-ext-core`（框架核心 jar）· `z-ext-spring-boot-starter`（Boot 自动装配 + 嵌入式控制面）· `z-ext-admin`（控制台 standalone 应用，**不发 Central**） |
-| **当前版本** | `1.2.6` 写在根 POM `<version>`，子模块 `<parent>` 逐字重复同一版本号——本仓**没有**用 `<revision>` 占位（尽管继承了带 CI-friendly 约定的 `z-boot-parent`） |
+| **当前版本** | `1.3.0` 写在根 POM `<version>`，子模块 `<parent>` 逐字重复同一版本号——本仓**没有**用 `<revision>` 占位（尽管继承了带 CI-friendly 约定的 `z-boot-parent`） |
 | **父项目** | `io.github.yuku123:z-boot-parent:1.2.6`，`<relativePath/>` 留空（parent 在 repo1，不在磁盘）；第三方地板与兄弟仓权威表均已并入 parent 自身（`z-boot-dependencies` / `z-boot-fleet` 两个文件夹随 2026-10-08 火车制拓扑退役） |
-| **Maven Central** | 已发布：`z-ext:1.0.0` pom 200（2026-09-30）；`z-ext-core` 1.0.0 与 **1.0.1**（2026-10-23，repo1 `maven-metadata` latest=release=`1.0.1`）。本仓的 **1.2.6 尚未发布到 Central**（本地 `~/.m2` 与内网 Nexus 已供给）。404 未发布：`z-ext-web`（被 `central` profile 的 `excludeArtifacts` 点名排除）、`z-ext-frontend`（不在 reactor）、旧 namespace `com.zifang:z-ext` / `com.zifang:z-ext-core` |
+| **Maven Central** | 已发布：`z-ext:1.0.0` pom 200（2026-09-30）；`z-ext-core` 1.0.0 与 **1.0.1**（2026-10-23，repo1 `maven-metadata` latest=release=`1.0.1`）。本仓的 **1.3.0 尚未发布到 Central**（本地 `~/.m2` 与内网 Nexus 已供给）。404 未发布：`z-ext-web`（被 `central` profile 的 `excludeArtifacts` 点名排除）、`z-ext-frontend`（不在 reactor）、旧 namespace `com.zifang:z-ext` / `com.zifang:z-ext-core` |
 | **默认端口** | 库本体（z-ext-core / starter）无 —— `z-ext-core` 连 Boot 都不依赖；唯一启 HTTP 服务的是 `z-ext-admin` 控制台，监听 `8888`（`z-ext-admin/src/main/resources/application.yml` 实测 `server.port=8888`）。前端 dev server 监听 `3003`，把 `/api` 代理到 `http://localhost:8888`（控制台或宿主应用） |
 | **运行口径** | Java 17（**当前生效**：`z-boot-parent:1.2.6` 下发 `maven.compiler.source/target=17` 与 `-parameters`）· Spring Boot 地板 `3.5.16`（BOM 口径，实测 `spring-boot.version`）；`z-ext-core` 只依赖 spring-context/beans/core/expression，**不依赖 Spring Boot**（仅 test scope 引 `spring-boot-starter-test`）。根 POM 注释里残留的 `source/target=8` / `spring-boot-maven-plugin 2.7.12` 是 parent 升级前（1.0.19 时代）的历史口径，已不生效 |
 | **许可证** | MIT（根 [`LICENSE`](LICENSE) 为 MIT 全文，根 POM `<licenses>` 声明 MIT License） |
@@ -149,6 +149,24 @@ curl -X POST http://<host>:<port>/api/ext/implementations/mock \
 再 `POST /api/ext/points/z.ext.preset.gate/activate {"implName":"drill"}` ⇒ 服务立刻开始拒绝，
 控制台上一键回滚即恢复。`behavior` 取 `RETURN` / `THROW` / `DENY`，另支持 `delayMs` 模拟慢依赖。
 
+### attach：不改宿主代码运行时操控（z-ext-agent）
+
+五档侵入都要求宿主先带 starter 或 `@EnableExt`。**没带 starter 的 JVM 也能操控**——
+`z-ext-agent` 是纯 JDK 的 agent 工具（对标 arthas 的 attach 形态），attach 到运行中的 JVM
+后经本地回环 + token 的 HTTP 通道**反射目标进程自己的 `ExtRegistry`**（不捆绑 z-ext，不与宿主 ClassLoader 冲突）：
+
+```bash
+java -jar z-ext-agent/target/z-ext-agent.jar list                       # 列出可 attach 的 JVM
+java -jar z-ext-agent/target/z-ext-agent.jar attach <pid>               # 交互模式；quit 退出
+java -jar z-ext-agent/target/z-ext-agent.jar attach <pid> -c "list"     # 一次性命令
+```
+
+支持子命令：`list` / `show <point>` / `active <point> <impl>` / `deactivate <point>` /
+`enable <point> <impl> <true|false>` / `mock <point> <name> return|throw|deny <v>` /
+`unregister <point> <impl>` / `invoke <point> <method> [args...]` / `reset-mocks`。
+输出为 JSON（`{"ok":true,"data":...}` 或 `{"ok":false,"error":...}`）。
+目标 JVM 未加载 z-ext 时 `list` 返回明确错误，不抛异常。
+
 ### 五档的关系
 
 五档共用**同一份注册表、同一套控制面接口**：控制台看到的点/实现/激活态，
@@ -159,8 +177,8 @@ curl -X POST http://<host>:<port>/api/ext/implementations/mock \
 
 ```
 z-ext/
-├── pom.xml                 聚合 + 发布 POM：parent z-boot-parent:1.2.6、version 1.2.6、
-│                           <modules> = z-ext-core + z-ext-spring-boot-starter + z-ext-admin + z-ext-web（_frontend 已注释）、central profile
+├── pom.xml                 聚合 + 发布 POM：parent z-boot-parent:1.2.6、version 1.3.0、
+│                           <modules> = z-ext-core + z-ext-spring-boot-starter + z-ext-admin + z-ext-web + z-ext-agent（_frontend 已注释）、central profile
 ├── LICENSE                 MIT 全文
 ├── README.md               本文档
 ├── z-ext-core/             框架核心：注解 / 注册表 / 路由 / 代理 / RPC / 脚本桥 / 控制面 SPI（42 个 main 类）
@@ -169,6 +187,7 @@ z-ext/
 │   ├── src/main/java/com/zifang/z/ext/admin/   应用入口 / auth（TokenStore + 拦截器）/ instance（注册表 + RestClient 转发）
 │   └── src/main/resources/static/        index.html + assets/*.js|css（_frontend 构建拷进来的内嵌前端）
 ├── z-ext-web/              IDEA 占位模块：src 只有 Main.java 打印 "Hello and welcome!"；在 reactor 里，被 central 排除
+├── z-ext-agent/            attach 工具（纯 JDK，不捆绑 z-ext）：agent + 本地回环 HTTP 控制通道 + CLI（实质对标 arthas），被 central 排除
 ├── _frontend/              配套前端（两个 npm 工程，都不在 reactor）
 │   ├── z-ext-component/    组件层 library（`@yuku123/z-ext-component`）：pages / extension / services
 │   └── z-ext-suit/         应用层 SPA（`@yuku123/z-ext-suit`，private）：App.jsx / main.jsx
@@ -205,7 +224,7 @@ z-ext/
 ### 编译
 
 ```bash
-mvn clean install -DskipTests      # reactor = z-ext-core + z-ext-spring-boot-starter + z-ext-admin + z-ext-web
+mvn clean install -DskipTests      # reactor = z-ext-core + z-ext-spring-boot-starter + z-ext-admin + z-ext-web + z-ext-agent
 mvn -q -pl z-ext-core -am install  # 只要核心 jar
 mvn spring-boot:run -pl z-ext-admin   # 起控制台（8888），先 export ZEXT_ADMIN_USERNAME / ZEXT_ADMIN_PASSWORD
 ```
@@ -214,7 +233,7 @@ mvn spring-boot:run -pl z-ext-admin   # 起控制台（8888），先 export ZEXT
 
 ### 作为依赖引入
 
-Central 上最新已发布版本是 `z-ext-core:1.0.1`（本仓 1.2.6 未发 Central，发布前用本地 `mvn install`）：
+Central 上最新已发布版本是 `z-ext-core:1.0.1`（本仓 1.3.0 未发 Central，发布前用本地 `mvn install`）：
 
 ```xml
 <!-- 纯库用法（JVM 内扩展点路由） -->

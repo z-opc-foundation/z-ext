@@ -31,7 +31,7 @@
          一起换，全组织 pom grep 实测除 z-opc 副本外没有别的消费者。 -->
     <groupId>io.github.yuku123</groupId>
     <artifactId>z-ext</artifactId>
-    <version>1.2.6</version>
+    <version>1.3.0</version>
     <packaging>pom</packaging>
 
     <!-- 本仓自己的身份元数据必须自己写：继承链（z-boot-parent → z-boot-dependencies → z-boot 根 pom）
@@ -93,6 +93,7 @@
              幻影引用。它不发 Maven Central（见 central profile 的 excludeArtifacts）。 -->
         <module>z-ext-admin</module>
         <module>z-ext-web</module>
+        <module>z-ext-agent</module>
     </modules>
 
     <properties>
@@ -139,6 +140,11 @@
             <dependency>
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-ext-web</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.yuku123</groupId>
+                <artifactId>z-ext-agent</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -409,6 +415,8 @@
                                 <excludeArtifact>z-ext-web</excludeArtifact>
                                 <!-- z-ext-admin：控制台 standalone 应用（含前端内嵌），不是对外构件 -->
                                 <excludeArtifact>z-ext-admin</excludeArtifact>
+                                <!-- z-ext-agent：attach CLI/agent 工具 jar（纯 JDK，无 z-ext 依赖），不是对外构件 -->
+                                <excludeArtifact>z-ext-agent</excludeArtifact>
                                 <excludeArtifact>z-ext-frontend</excludeArtifact>
                             </excludeArtifacts>
                             <waitUntil>uploaded</waitUntil>
