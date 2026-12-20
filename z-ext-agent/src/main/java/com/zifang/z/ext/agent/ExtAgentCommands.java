@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 在目标 JVM 内执行的 ext 命令实现：只访问 {@link ExtReflect} 暴露的反射句柄，
@@ -15,27 +16,36 @@ import java.util.Map;
 final class ExtAgentCommands {
 
     private final java.lang.instrument.Instrumentation inst;
+    private final ClassCommands classCommands;
     private volatile ExtReflect ext;
 
     ExtAgentCommands(java.lang.instrument.Instrumentation inst, ExtReflect initial) {
         this.inst = inst;
         this.ext = initial;
+        this.classCommands = new ClassCommands(inst);
     }
 
     Map<String, Object> handle(String command) {
         try {
-            if (ext == null) {
-                ext = ExtReflect.find(inst);
-            }
-            if (ext == null) {
-                return error("目标 JVM 未加载 z-ext（找不到 " + ExtReflect.REGISTRY_CLASS + "），无法使用 ext 命令");
-            }
             List<String> tokens = tokenize(command);
             if (tokens.isEmpty()) {
                 return error("命令为空");
             }
             String name = tokens.get(0);
             List<String> args = tokens.subList(1, tokens.size());
+            // 类级命令（sc/jad/mc/redefine/history/rollback）不依赖 z-ext 是否加载
+            if (Set.of("sc", "jad", "mc", "redefine", "history", "rollback").contains(name)) {
+                Map<String, Object> out = new LinkedHashMap<>();
+                out.put("ok", true);
+                out.put("data", classCommands.handle(name, args));
+                return out;
+            }
+            if (ext == null) {
+                ext = ExtReflect.find(inst);
+            }
+            if (ext == null) {
+                return error("目标 JVM 未加载 z-ext（找不到 " + ExtReflect.REGISTRY_CLASS + "），无法使用 ext 命令");
+            }
             Map<String, Object> data = switch (name) {
                 case "list" -> list();
                 case "show" -> show(args);
@@ -47,7 +57,8 @@ final class ExtAgentCommands {
                 case "invoke" -> invoke(args);
                 case "reset-mocks" -> resetMocks();
                 default -> throw new IllegalArgumentException(
-                        "未知子命令: " + name + "（支持 list/show/active/deactivate/enable/mock/unregister/invoke/reset-mocks）");
+                        "未知子命令: " + name + "（支持 list/show/active/deactivate/enable/mock/unregister/invoke/reset-mocks"
+                                + " | 类级命令 sc/jad/mc/redefine/history/rollback）");
             };
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("ok", true);

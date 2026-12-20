@@ -77,7 +77,8 @@ public final class ExtAgentClient {
     }
 
     private static void repl(Session session) throws Exception {
-        System.out.println("已连接（输入命令：list/show/active/deactivate/enable/mock/unregister/invoke/reset-mocks；quit 退出）");
+        System.out.println("已连接（ext：list/show/active/deactivate/enable/mock/unregister/invoke/reset-mocks；"
+                + "类级：sc/jad/mc/redefine/history/rollback；quit 退出）");
         Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8);
         while (true) {
             System.out.print("ext> ");

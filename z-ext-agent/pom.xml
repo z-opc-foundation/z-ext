@@ -7,16 +7,37 @@
     <parent>
         <groupId>io.github.yuku123</groupId>
         <artifactId>z-ext</artifactId>
-        <version>1.3.0</version>
+        <version>1.4.0</version>
     </parent>
 
     <artifactId>z-ext-agent</artifactId>
     <name>z-ext :: agent</name>
     <description>z-ext attach 工具：把 agent 挂到运行中的 JVM，纯 JDK 本地回环 HTTP 控制通道
-        直接操控目标进程内的 z-ext 注册表（查看/热切换/启停/mock 注入/代理调用）。
+        直接操控目标进程内的 z-ext 注册表（查看/热切换/启停/mock 注入/代理调用），
+        并提供 arthas 形态的类级能力（sc/jad/mc/redefine/history/rollback，jad 用 Vineflower 反编译，
+        mc 用 z-util-bc 内存编译，redefine/rollback 基于 Instrumentation 热替换 + 快照历史）。
         不捆绑 z-ext 任何类，运行期全部反射目标 JVM 自己的 ExtRegistry。</description>
 
     <dependencies>
+        <!-- jad 反编译器：Vineflower（Apache-2.0，零传递依赖），输出可直接回灌编译的 Java 源码 -->
+        <dependency>
+            <groupId>org.vineflower</groupId>
+            <artifactId>vineflower</artifactId>
+            <version>1.11.1</version>
+        </dependency>
+        <!-- mc 内存编译器：CFJavaCompiler / BytesJavaFileObject -->
+        <dependency>
+            <groupId>io.github.yuku123</groupId>
+            <artifactId>z-util-bc</artifactId>
+            <version>1.2.21</version>
+        </dependency>
+        <!-- z-util-bc 编译链路（CFJavaFileManager）依赖 slf4j-api，显式钉版本避免依赖父链缺失解析 -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>2.0.16</version>
+        </dependency>
+
         <!-- 仅测试用：端到端 fixture 需要在子 JVM 里真实加载 z-ext-core 注册扩展点 -->
         <dependency>
             <groupId>io.github.yuku123</groupId>
@@ -43,6 +64,45 @@
                         </manifestEntries>
                     </archive>
                 </configuration>
+            </plugin>
+            <!-- 打成自包含 fat jar：目标 JVM attach 后无需额外类路径即可用 vineflower / z-util-bc -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.5.3</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <manifestEntries>
+                                        <Main-Class>com.zifang.z.ext.agent.ExtAgentClient</Main-Class>
+                                        <Premain-Class>com.zifang.z.ext.agent.ExtAgent</Premain-Class>
+                                        <Agent-Class>com.zifang.z.ext.agent.ExtAgent</Agent-Class>
+                                        <Can-Redefine-Classes>true</Can-Redefine-Classes>
+                                        <Can-Retransform-Classes>true</Can-Retransform-Classes>
+                                    </manifestEntries>
+                                </transformer>
+                            </transformers>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                        <exclude>module-info.class</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
